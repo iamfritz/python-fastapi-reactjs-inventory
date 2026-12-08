@@ -1,6 +1,10 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { useState } from "react";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
 
-import { LayoutDashboard, Package, Layers, Users } from "lucide-react";
+import { LayoutDashboard, Package, Layers, Users, LogOut } from "lucide-react";
+
+import useAuth from "../hooks/useAuth";
+import { getApiError } from "../utils/apiError";
 
 const menuItems = [
   {
@@ -26,9 +30,32 @@ const menuItems = [
 ];
 
 export default function DashboardLayout() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const [logoutError, setLogoutError] = useState("");
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const handleLogout = async () => {
+    setLogoutError("");
+    setLoggingOut(true);
+
+    try {
+      await logout();
+
+      navigate("/login", {
+        replace: true,
+      });
+    } catch (error) {
+      setLogoutError(getApiError(error));
+    } finally {
+      setLoggingOut(false);
+    }
+  };
+
   return (
     <div className="min-h-screen md:flex">
-      <aside className="bg-slate-900 p-4 text-white md:sticky md:top-0 md:h-screen md:w-64 md:shrink-0">
+      <aside className="flex flex-col bg-slate-900 p-4 text-white md:sticky md:top-0 md:h-screen md:w-64 md:shrink-0">
         <div className="mb-8 px-3">
           <h1 className="text-xl font-bold">Inventory</h1>
 
@@ -57,6 +84,36 @@ export default function DashboardLayout() {
             </NavLink>
           ))}
         </nav>
+
+        <div className="mt-auto border-t border-slate-700 p-4">
+          <div className="mb-4">
+            <p className="font-medium text-white">{user?.name}</p>
+
+            <p className="text-xs text-slate-400">{user?.email}</p>
+          </div>
+
+          {logoutError && (
+            <p role="alert" className="mb-2 text-sm text-red-300">
+              {logoutError}
+            </p>
+          )}
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={loggingOut}
+            className="
+              flex w-full items-center gap-2
+              rounded-lg px-3 py-2
+              text-slate-300 hover:bg-slate-800
+              disabled:opacity-50
+            "
+          >
+            <LogOut size={18} />
+
+            {loggingOut ? "Signing out..." : "Logout"}
+          </button>
+        </div>
       </aside>
 
       <div className="min-w-0 flex-1">

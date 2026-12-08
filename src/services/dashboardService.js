@@ -7,10 +7,12 @@ export const dashboardService = {
         ([, value]) => value !== "" && value !== null && value !== undefined,
       ),
     );
-    const response = await api.get("/api/v1/dashboard/stats", {
+
+    const response = await api.get("/dashboard/stats", {
       ...config,
       params: cleanedParams,
     });
+
     return response.data;
   },
 };

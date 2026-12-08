@@ -1,6 +1,12 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
+import AuthProvider from "./context/AuthProvider.jsx";
+
+import ProtectedRoute from "./components/ProtectedRoute";
 import DashboardLayout from "./layouts/DashboardLayout";
+
+import Login from "./pages/auth/Login";
+import Register from "./pages/auth/Register";
 
 import Dashboard from "./pages/Dashboard";
 
@@ -16,31 +22,41 @@ import UserForm from "./pages/users/UserForm";
 export default function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route element={<DashboardLayout />}>
-          <Route index element={<Dashboard />} />
+      <AuthProvider>
+        <Routes>
+          {/* Public routes */}
+          <Route path="/login" element={<Login />} />
 
-          <Route path="products" element={<ProductList />} />
+          <Route path="/register" element={<Register />} />
 
-          <Route path="products/create" element={<ProductForm />} />
+          {/* Protected routes */}
+          <Route element={<ProtectedRoute />}>
+            <Route element={<DashboardLayout />}>
+              <Route index element={<Dashboard />} />
 
-          <Route path="products/:id/edit" element={<ProductForm />} />
+              <Route path="products" element={<ProductList />} />
 
-          <Route path="categories" element={<CategoryList />} />
+              <Route path="products/create" element={<ProductForm />} />
 
-          <Route path="categories/create" element={<CategoryForm />} />
+              <Route path="products/:id/edit" element={<ProductForm />} />
 
-          <Route path="categories/:id/edit" element={<CategoryForm />} />
+              <Route path="categories" element={<CategoryList />} />
 
-          <Route path="users" element={<UserList />} />
+              <Route path="categories/create" element={<CategoryForm />} />
 
-          <Route path="users/create" element={<UserForm />} />
+              <Route path="categories/:id/edit" element={<CategoryForm />} />
 
-          <Route path="users/:id/edit" element={<UserForm />} />
+              <Route path="users" element={<UserList />} />
 
-          <Route path="*" element={<h1>Page not found</h1>} />
-        </Route>
-      </Routes>
+              <Route path="users/create" element={<UserForm />} />
+
+              <Route path="users/:id/edit" element={<UserForm />} />
+            </Route>
+          </Route>
+
+          <Route path="*" element={<div>Page not found.</div>} />
+        </Routes>
+      </AuthProvider>
     </BrowserRouter>
   );
 }

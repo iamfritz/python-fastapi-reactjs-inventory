@@ -10,8 +10,6 @@ import {
 } from "lucide-react";
 
 import { productService } from "../services/productService";
-import { categoryService } from "../services/categoryService";
-import { userService } from "../services/userService";
 import { dashboardService } from "../services/dashboardService";
 
 import { getApiError } from "../utils/apiError";
@@ -26,9 +24,8 @@ const currency = new Intl.NumberFormat("en-PH", {
 });
 
 export default function Dashboard() {
-  const [products, setProducts] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [users, setUsers] = useState([]);
+  const [stats, setStats] = useState(null);
+  const [lowStock, setLowStock] = useState([]);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -42,17 +39,16 @@ export default function Dashboard() {
           signal: controller.signal,
         };
 
-        const [productData, categoryData, userData] = await Promise.all([
+        const [statsData, productData] = await Promise.all([
+          dashboardService.getStats(config),
           productService.getAll({}, config),
-          categoryService.getAll({}, config),
-          userService.getAll({}, config),
         ]);
 
         if (controller.signal.aborted) return;
 
-        setProducts(productData);
-        setCategories(categoryData);
-        setUsers(userData);
+        setStats(statsData);
+
+        setLowStock(productData.filter((product) => product.stock <= 5));
       } catch (err) {
         if (!controller.signal.aborted) {
           setError(getApiError(err));
@@ -69,22 +65,14 @@ export default function Dashboard() {
     return () => controller.abort();
   }, []);
 
-  const totalStock = products.reduce(
-    (total, product) => total + product.stock,
-    0,
-  );
-
-  const inventoryValue = products.reduce(
-    (total, product) => total + Number(product.price) * product.stock,
-    0,
-  );
-
-  const lowStock = products.filter((product) => product.stock <= 5);
-
   if (loading) return <Loading />;
 
   if (error) {
     return <ErrorMessage message={error} />;
+  }
+
+  if (!stats) {
+    return <ErrorMessage message="Dashboard data unavailable." />;
   }
 
   return (
@@ -98,29 +86,29 @@ export default function Dashboard() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard
           title="Total Products"
-          value={products.length}
+          value={stats.total_products}
           icon={Package}
         />
 
         <StatCard
           title="Total Categories"
-          value={categories.length}
+          value={stats.total_categories}
           icon={Layers}
         />
 
-        <StatCard title="Total Users" value={users.length} icon={Users} />
+        <StatCard title="Total Users" value={stats.total_users} icon={Users} />
 
-        <StatCard title="Total Stock" value={totalStock} icon={Boxes} />
+        <StatCard title="Total Stock" value={stats.total_stock} icon={Boxes} />
 
         <StatCard
           title="Low Stock Products"
-          value={lowStock.length}
+          value={stats.low_stock_products}
           icon={AlertTriangle}
         />
 
         <StatCard
           title="Inventory Value"
-          value={currency.format(inventoryValue)}
+          value={currency.format(Number(stats.inventory_value))}
           icon={Wallet}
         />
       </div>
