@@ -7,6 +7,7 @@ import DashboardLayout from "./layouts/DashboardLayout";
 
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
+import Profile from "./pages/auth/Profile";
 
 import Dashboard from "./pages/Dashboard";
 
@@ -45,6 +46,8 @@ export default function App() {
               <Route path="categories/create" element={<CategoryForm />} />
 
               <Route path="categories/:id/edit" element={<CategoryForm />} />
+
+              <Route path="profile" element={<Profile />} />
 
               <Route path="users" element={<UserList />} />
 
