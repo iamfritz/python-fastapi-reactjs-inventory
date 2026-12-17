@@ -87,7 +87,11 @@ export default function DashboardLayout() {
 
         <div className="mt-auto border-t border-slate-700 p-4">
           <div className="mb-4">
-            <p className="font-medium text-white">{user?.name}</p>
+            <p className="font-medium text-white">
+              <NavLink to="/profile" className="hover:underline">
+                {user?.name}
+              </NavLink>
+            </p>
 
             <p className="text-xs text-slate-400">{user?.email}</p>
           </div>

@@ -59,6 +59,15 @@ export default function AuthProvider({ children }) {
     return authService.register(payload);
   };
 
+  // NEW: Update authenticated user's profile
+  const updateProfile = async (payload) => {
+    const updatedUser = await authService.updateProfile(payload);
+
+    setUser(updatedUser);
+
+    return updatedUser;
+  };
+
   const logout = async () => {
     await authService.logout();
 
@@ -75,6 +84,7 @@ export default function AuthProvider({ children }) {
         login,
         register,
         logout,
+        updateProfile,
       }}
     >
       {children}

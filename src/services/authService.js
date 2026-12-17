@@ -28,4 +28,10 @@ export const authService = {
 
     return data;
   },
+
+  async updateProfile(payload) {
+    const response = await api.patch("/auth/me", payload);
+
+    return response.data;
+  },
 };
