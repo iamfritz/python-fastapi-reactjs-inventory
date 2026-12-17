@@ -3,6 +3,7 @@ import { Navigate } from "react-router-dom";
 
 import useAuth from "../../hooks/useAuth";
 import { getApiError } from "../../utils/apiError";
+import { Link } from "react-router-dom";
 
 function getInitials(name = "") {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -296,6 +297,16 @@ export default function Profile() {
               </div>
 
               <div className="flex justify-end py-4">
+                <Link
+                  to="/profile/change-password"
+                  className="
+    rounded-lg border border-slate-300
+    px-4 py-2 text-sm
+    hover:bg-slate-200
+  "
+                >
+                  Change Password
+                </Link>
                 <button
                   type="button"
                   onClick={handleEdit}

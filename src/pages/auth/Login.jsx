@@ -13,6 +13,7 @@ export default function Login() {
 
   const { login, loading, isAuthenticated } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
+  const successMessage = location.state?.message;
 
   const [form, setForm] = useState({
     email: "",
@@ -101,6 +102,18 @@ export default function Login() {
             "
           >
             {error}
+          </div>
+        )}
+
+        {successMessage && (
+          <div
+            role="status"
+            className="
+      mb-4 rounded-lg bg-green-100
+      p-3 text-sm text-green-700
+    "
+          >
+            {successMessage}
           </div>
         )}
 

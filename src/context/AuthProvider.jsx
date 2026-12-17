@@ -75,6 +75,15 @@ export default function AuthProvider({ children }) {
     setUser(null);
   };
 
+  const changePassword = async (payload) => {
+    const data = await authService.changePassword(payload);
+
+    clearAccessToken();
+    setUser(null);
+
+    return data;
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -85,6 +94,7 @@ export default function AuthProvider({ children }) {
         register,
         logout,
         updateProfile,
+        changePassword,
       }}
     >
       {children}

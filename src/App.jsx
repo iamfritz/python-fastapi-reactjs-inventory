@@ -20,6 +20,8 @@ import CategoryForm from "./pages/categories/CategoryForm";
 import UserList from "./pages/users/UserList";
 import UserForm from "./pages/users/UserForm";
 
+import ChangePassword from "./pages/auth/ChangePassword";
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -48,6 +50,10 @@ export default function App() {
               <Route path="categories/:id/edit" element={<CategoryForm />} />
 
               <Route path="profile" element={<Profile />} />
+              <Route
+                path="profile/change-password"
+                element={<ChangePassword />}
+              />
 
               <Route path="users" element={<UserList />} />
 
