@@ -1,10 +1,20 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 
-import { LayoutDashboard, Package, Layers, Users, LogOut } from "lucide-react";
+import {
+  LayoutDashboard,
+  Package,
+  FolderTree,
+  Users,
+  UserRound,
+  LogOut,
+} from "lucide-react";
 
 import useAuth from "../hooks/useAuth";
 import { getApiError } from "../utils/apiError";
+
+import ConfirmModal from "../components/ConfirmModal";
+import ErrorMessage from "../components/ErrorMessage";
 
 const menuItems = [
   {
@@ -20,12 +30,17 @@ const menuItems = [
   {
     label: "Categories",
     path: "/categories",
-    icon: Layers,
+    icon: FolderTree,
   },
   {
     label: "Users",
     path: "/users",
     icon: Users,
+  },
+  {
+    label: "Profile",
+    path: "/profile",
+    icon: UserRound,
   },
 ];
 
@@ -33,106 +48,143 @@ export default function DashboardLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  const [logoutError, setLogoutError] = useState("");
+  const [showConfirm, setShowConfirm] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [actionError, setActionError] = useState("");
 
-  const handleLogout = async () => {
-    setLogoutError("");
+  const submittingRef = useRef(false);
+
+  const handleLogoutClick = () => {
+    if (loggingOut || submittingRef.current) return;
+
+    setActionError("");
+    setShowConfirm(true);
+  };
+
+  const handleConfirmLogout = async () => {
+    if (loggingOut || submittingRef.current) return;
+
+    submittingRef.current = true;
+
     setLoggingOut(true);
+    setActionError("");
 
     try {
       await logout();
 
+      setShowConfirm(false);
+
       navigate("/login", {
         replace: true,
       });
-    } catch (error) {
-      setLogoutError(getApiError(error));
+    } catch (err) {
+      setActionError(getApiError(err));
+      setShowConfirm(false);
     } finally {
       setLoggingOut(false);
+      submittingRef.current = false;
     }
   };
 
-  return (
-    <div className="min-h-screen md:flex">
-      <aside className="flex flex-col bg-slate-900 p-4 text-white md:sticky md:top-0 md:h-screen md:w-64 md:shrink-0">
-        <div className="mb-8 px-3">
-          <h1 className="text-xl font-bold">Inventory</h1>
+  const handleCancelLogout = () => {
+    if (loggingOut || submittingRef.current) return;
 
-          <p className="text-xs text-slate-400">Management System</p>
+    setShowConfirm(false);
+  };
+
+  return (
+    <div className="flex min-h-screen bg-slate-50">
+      {/* Sidebar */}
+      <aside
+        className="
+          flex w-64 shrink-0 flex-col
+          border-r border-slate-200
+          bg-white
+        "
+      >
+        {/* Application title */}
+        <div className="border-b border-slate-200 p-5">
+          <h1 className="text-xl font-bold">Inventory System</h1>
+
+          <p className="text-xs text-slate-500">Management Dashboard</p>
         </div>
 
-        <nav className="grid grid-cols-2 gap-2 md:grid-cols-1">
-          {menuItems.map(({ label, path, icon: Icon }) => (
-            <NavLink
-              key={path}
-              to={path}
-              end={path === "/"}
-              className={({ isActive }) => `
-                flex items-center gap-3 rounded-lg
-                px-3 py-3 text-sm transition-colors
-                ${
-                  isActive
-                    ? "bg-blue-600 text-white"
-                    : "text-slate-300 hover:bg-slate-800"
-                }
-              `}
-            >
-              <Icon size={18} />
+        {/* Navigation */}
+        <nav className="flex-1 space-y-1 p-4">
+          {menuItems.map((item) => {
+            const Icon = item.icon;
 
-              {label}
-            </NavLink>
-          ))}
+            return (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                end={item.path === "/"}
+                className={({ isActive }) =>
+                  `flex items-center gap-3
+                   rounded-lg px-3 py-2
+                   text-sm font-medium ${
+                     isActive
+                       ? "bg-blue-50 text-blue-700"
+                       : "text-slate-600 hover:bg-slate-100"
+                   }`
+                }
+              >
+                <Icon size={18} />
+
+                {item.label}
+              </NavLink>
+            );
+          })}
         </nav>
 
-        <div className="mt-auto border-t border-slate-700 p-4">
+        {/* Authenticated user */}
+        <div className="border-t border-slate-200 p-4">
           <div className="mb-4">
-            <p className="font-medium text-white">
-              <NavLink to="/profile" className="hover:underline">
-                {user?.name}
-              </NavLink>
-            </p>
+            <p className="font-semibold">{user?.name}</p>
 
-            <p className="text-xs text-slate-400">{user?.email}</p>
+            <p className="break-all text-xs text-slate-500">{user?.email}</p>
           </div>
-
-          {logoutError && (
-            <p role="alert" className="mb-2 text-sm text-red-300">
-              {logoutError}
-            </p>
-          )}
 
           <button
             type="button"
-            onClick={handleLogout}
             disabled={loggingOut}
+            onClick={handleLogoutClick}
             className="
-              flex w-full items-center gap-2
+              flex w-full items-center gap-3
               rounded-lg px-3 py-2
-              text-slate-300 hover:bg-slate-800
+              text-sm text-red-600
+              hover:bg-red-50
+              disabled:cursor-not-allowed
               disabled:opacity-50
             "
           >
             <LogOut size={18} />
 
-            {loggingOut ? "Signing out..." : "Logout"}
+            {loggingOut ? "Logging out..." : "Logout"}
           </button>
         </div>
       </aside>
 
-      <div className="min-w-0 flex-1">
-        <header className="border-b border-slate-200 bg-white px-6 py-4">
-          <div className="flex items-center justify-between">
-            <span className="font-medium">Admin Dashboard</span>
+      {/* Main content */}
+      <main className="min-w-0 flex-1 p-6">
+        <ErrorMessage message={actionError} />
 
-            <span className="text-sm text-slate-500">Development</span>
-          </div>
-        </header>
+        <Outlet />
+      </main>
 
-        <main className="p-4 md:p-8">
-          <Outlet />
-        </main>
-      </div>
+      {/* Logout confirmation */}
+      <ConfirmModal
+        open={showConfirm}
+        title="Log out?"
+        message="Are you sure you want to log out of your account?"
+        confirmText="Logout"
+        cancelText="Cancel"
+        loadingText="Logging out..."
+        variant="warning"
+        loading={loggingOut}
+        onConfirm={handleConfirmLogout}
+        onCancel={handleCancelLogout}
+      />
     </div>
   );
 }
