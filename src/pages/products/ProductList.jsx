@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 
@@ -11,6 +11,7 @@ import Button from "../../components/Button";
 import Input from "../../components/Input";
 import Loading from "../../components/Loading";
 import ErrorMessage from "../../components/ErrorMessage";
+import ConfirmModal from "../../components/ConfirmModal";
 
 const currency = new Intl.NumberFormat("en-PH", {
   style: "currency",
@@ -21,6 +22,9 @@ export default function ProductList() {
   const [search, setSearch] = useState("");
   const [deletingId, setDeletingId] = useState(null);
   const [categoryId, setCategoryId] = useState("");
+  const [selectedProduct, setSelectedProduct] = useState(null);
+
+  const submittingRef = useRef(false);
 
   const params = {
     search,
@@ -41,18 +45,38 @@ export default function ProductList() {
     error: categoriesError,
   } = useResource(categoryService);
 
-  const handleDelete = async (product) => {
-    const confirmed = window.confirm(`Delete ${product.name}?`);
+  const handleDelete = (product) => {
+    if (submittingRef.current) return;
 
-    if (!confirmed) return;
+    setSelectedProduct(product);
+  };
 
-    setDeletingId(product.id);
+  const handleConfirm = async () => {
+    if (!selectedProduct || submittingRef.current) {
+      return;
+    }
+
+    submittingRef.current = true;
+
+    setDeletingId(selectedProduct.id);
 
     try {
-      await remove(product.id);
+      await remove(selectedProduct.id);
+
+      setSelectedProduct(null);
+    } catch (err) {
+      console.error("Unable to delete product:", err);
     } finally {
       setDeletingId(null);
+
+      submittingRef.current = false;
     }
+  };
+
+  const handleCancel = () => {
+    if (submittingRef.current) return;
+
+    setSelectedProduct(null);
   };
 
   return (
@@ -204,6 +228,20 @@ export default function ProductList() {
             </table>
           </div>
         )}
+        <ConfirmModal
+          open={Boolean(selectedProduct)}
+          title="Delete product?"
+          message={`Are you sure you want to delete ${
+            selectedProduct?.name || "this product"
+          }? This action cannot be undone.`}
+          confirmText="Delete Product"
+          cancelText="Cancel"
+          loadingText="Deleting..."
+          variant="danger"
+          loading={deletingId !== null}
+          onConfirm={handleConfirm}
+          onCancel={handleCancel}
+        />
       </div>
     </div>
   );

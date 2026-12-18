@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Link } from "react-router-dom";
 
 import { categoryService } from "../../services/categoryService";
@@ -8,12 +8,17 @@ import Input from "../../components/Input";
 import Button from "../../components/Button";
 import Loading from "../../components/Loading";
 import ErrorMessage from "../../components/ErrorMessage";
+import ConfirmModal from "../../components/ConfirmModal";
 
 export default function CategoryList() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState("");
+  const [deletingId, setDeletingId] = useState(null);
+  const [selectedCategory, setSelectedCategory] = useState(null);
+
+  const submittingRef = useRef(false);
 
   const params = { search };
 
@@ -45,18 +50,46 @@ export default function CategoryList() {
     }
   };
 
-  const handleDelete = async (category) => {
-    if (!window.confirm(`Delete ${category.name}?`)) {
+  const handleDelete = (category) => {
+    if (busy || submittingRef.current) return;
+
+    setActionError("");
+    setSelectedCategory(category);
+  };
+
+  const handleConfirm = async () => {
+    if (!selectedCategory || busy || submittingRef.current) {
       return;
     }
 
+    submittingRef.current = true;
+
     setBusy(true);
+    setDeletingId(selectedCategory.id);
+    setActionError("");
 
     try {
-      await remove(category.id);
+      await remove(selectedCategory.id);
+
+      setSelectedCategory(null);
+    } catch (err) {
+      setActionError(
+        err.response?.data?.detail?.toString() || "Unable to delete category.",
+      );
+
+      setSelectedCategory(null);
     } finally {
       setBusy(false);
+      setDeletingId(null);
+
+      submittingRef.current = false;
     }
+  };
+
+  const handleCancel = () => {
+    if (submittingRef.current) return;
+
+    setSelectedCategory(null);
   };
 
   return (
@@ -141,8 +174,10 @@ export default function CategoryList() {
 
                       <Button
                         variant="danger"
-                        disabled={busy}
+                        className="!p-2"
+                        disabled={busy || deletingId !== null}
                         onClick={() => handleDelete(category)}
+                        aria-label={`Delete ${category.name}`}
                       >
                         Delete
                       </Button>
@@ -162,6 +197,20 @@ export default function CategoryList() {
           </table>
         </div>
       )}
+      <ConfirmModal
+        open={Boolean(selectedCategory)}
+        title="Delete category?"
+        message={`Are you sure you want to delete "${
+          selectedCategory?.name || "this category"
+        }"? Associated products will become uncategorized. This action cannot be undone.`}
+        confirmText="Delete Category"
+        cancelText="Cancel"
+        loadingText="Deleting..."
+        variant="danger"
+        loading={deletingId !== null}
+        onConfirm={handleConfirm}
+        onCancel={handleCancel}
+      />
     </div>
   );
 }

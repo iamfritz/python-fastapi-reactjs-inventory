@@ -4,6 +4,9 @@ import { Link, useNavigate } from "react-router-dom";
 import useAuth from "../../hooks/useAuth";
 import { getApiError } from "../../utils/apiError";
 
+import PasswordInput from "../../components/PasswordInput";
+import PasswordStrength from "../../components/PasswordStrength";
+
 export default function Register() {
   const navigate = useNavigate();
   const { register } = useAuth();
@@ -122,28 +125,49 @@ export default function Register() {
         <form onSubmit={handleSubmit} className="space-y-4">
           {fields.map((field) => (
             <div key={field.name}>
-              <label
-                htmlFor={field.name}
-                className="mb-1 block text-sm font-medium"
-              >
-                {field.label}
-              </label>
+              {field.type === "password" ? (
+                <>
+                  <PasswordInput
+                    name={field.name}
+                    label={field.label}
+                    value={form[field.name]}
+                    onChange={handleChange}
+                    autoComplete={field.autoComplete}
+                    minLength={field.minLength}
+                    maxLength={field.maxLength}
+                    required
+                  />
 
-              <input
-                id={field.name}
-                name={field.name}
-                type={field.type}
-                autoComplete={field.autoComplete}
-                minLength={field.minLength}
-                maxLength={field.maxLength}
-                value={form[field.name]}
-                onChange={handleChange}
-                required
-                className="
-                  w-full rounded-lg border
-                  border-slate-300 px-3 py-2
-                "
-              />
+                  {field.name === "password" && (
+                    <PasswordStrength password={form.password} />
+                  )}
+                </>
+              ) : (
+                <>
+                  <label
+                    htmlFor={field.name}
+                    className="mb-1 block text-sm font-medium"
+                  >
+                    {field.label}
+                  </label>
+
+                  <input
+                    id={field.name}
+                    name={field.name}
+                    type={field.type}
+                    autoComplete={field.autoComplete}
+                    minLength={field.minLength}
+                    maxLength={field.maxLength}
+                    value={form[field.name]}
+                    onChange={handleChange}
+                    required
+                    className="
+            w-full rounded-lg border
+            border-slate-300 px-3 py-2
+          "
+                  />
+                </>
+              )}
             </div>
           ))}
 

@@ -37,6 +37,12 @@ export default function Profile() {
 
   const [isEditing, setIsEditing] = useState(false);
 
+  const [visibility, setVisibility] = useState({
+    current_password: false,
+    new_password: false,
+    confirm_password: false,
+  });
+
   const [form, setForm] = useState({
     name: user?.name || "",
     email: user?.email || "",

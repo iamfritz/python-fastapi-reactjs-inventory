@@ -1,8 +1,12 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import useAuth from "../../hooks/useAuth";
 import { getApiError } from "../../utils/apiError";
+
+import PasswordInput from "../../components/PasswordInput";
+import PasswordStrength from "../../components/PasswordStrength";
+import ConfirmModal from "../../components/ConfirmModal";
 
 const initialForm = {
   current_password: "",
@@ -38,8 +42,11 @@ export default function ChangePassword() {
   const [form, setForm] = useState(initialForm);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
 
+  const submittingRef = useRef(false);
+
+  // Form validation
   const passwordsMatch = form.new_password === form.confirm_password;
 
   const isDifferentPassword = form.current_password !== form.new_password;
@@ -52,6 +59,7 @@ export default function ChangePassword() {
     passwordsMatch &&
     isDifferentPassword;
 
+  // Handle input changes
   const handleChange = (event) => {
     const { name, value } = event.target;
 
@@ -63,10 +71,13 @@ export default function ChangePassword() {
     setError("");
   };
 
-  const handleSubmit = async (event) => {
+  // Validate and open confirmation modal
+  const handleSubmit = (event) => {
     event.preventDefault();
 
-    if (saving) return;
+    if (saving || submittingRef.current) return;
+
+    setError("");
 
     if (!passwordsMatch) {
       setError("Passwords do not match.");
@@ -83,6 +94,17 @@ export default function ChangePassword() {
       return;
     }
 
+    setShowConfirm(true);
+  };
+
+  // Submit API request after confirmation
+  const handleConfirm = async () => {
+    if (saving || submittingRef.current || !isValid) {
+      return;
+    }
+
+    submittingRef.current = true;
+
     setSaving(true);
     setError("");
 
@@ -94,6 +116,7 @@ export default function ChangePassword() {
 
       const data = await changePassword(payload);
 
+      setShowConfirm(false);
       setForm(initialForm);
 
       navigate("/login", {
@@ -103,10 +126,19 @@ export default function ChangePassword() {
         },
       });
     } catch (err) {
+      setShowConfirm(false);
       setError(getApiError(err));
     } finally {
+      submittingRef.current = false;
       setSaving(false);
     }
+  };
+
+  // Cancel confirmation without clearing form
+  const handleCancel = () => {
+    if (saving || submittingRef.current) return;
+
+    setShowConfirm(false);
   };
 
   return (
@@ -127,6 +159,7 @@ export default function ChangePassword() {
           Update your account password.
         </p>
 
+        {/* API error message */}
         {error && (
           <div
             role="alert"
@@ -140,48 +173,39 @@ export default function ChangePassword() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Reusable password fields */}
           {fields.map((field) => (
             <div key={field.name}>
-              <label
-                htmlFor={field.name}
-                className="mb-1 block text-sm font-medium"
-              >
-                {field.label}
-              </label>
-
-              <input
-                id={field.name}
+              <PasswordInput
                 name={field.name}
-                type={showPassword ? "text" : "password"}
+                label={field.label}
+                value={form[field.name]}
+                onChange={handleChange}
                 autoComplete={field.autoComplete}
                 minLength={field.minLength}
                 maxLength={128}
-                value={form[field.name]}
-                onChange={handleChange}
                 disabled={saving}
-                required
-                className="
-                  w-full rounded-lg border
-                  border-slate-300 bg-white
-                  px-3 py-2
-                "
               />
+
+              {/* Display strength only for new password */}
+              {field.name === "new_password" && (
+                <PasswordStrength password={form.new_password} />
+              )}
             </div>
           ))}
 
+          {/* Password confirmation validation */}
           {form.confirm_password && !passwordsMatch && (
             <p className="text-sm text-red-600">Passwords do not match.</p>
           )}
 
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={showPassword}
-              onChange={(event) => setShowPassword(event.target.checked)}
-            />
-            Show passwords
-          </label>
+          {form.new_password && !isDifferentPassword && (
+            <p className="text-sm text-red-600">
+              New password must be different.
+            </p>
+          )}
 
+          {/* Security notice */}
           <div
             className="
               rounded-lg bg-amber-50
@@ -192,6 +216,7 @@ export default function ChangePassword() {
             devices. You will need to log in again.
           </div>
 
+          {/* Form buttons */}
           <div className="flex justify-end gap-2">
             <button
               type="button"
@@ -220,6 +245,20 @@ export default function ChangePassword() {
             </button>
           </div>
         </form>
+
+        {/* Reusable confirmation modal */}
+        <ConfirmModal
+          open={showConfirm}
+          title="Change your password?"
+          message="Your refresh sessions on all devices will be revoked. You will need to log in again using your new password."
+          confirmText="Change Password"
+          cancelText="Cancel"
+          loadingText="Changing..."
+          variant="warning"
+          loading={saving}
+          onConfirm={handleConfirm}
+          onCancel={handleCancel}
+        />
       </div>
     </div>
   );
